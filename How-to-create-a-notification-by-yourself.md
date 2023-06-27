@@ -142,3 +142,4 @@ You should use the Messenger class in order to the notification work properly wh
 ![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-custom/assets/84975603/1efe3265-77c9-4752-a590-50a7c59f6b4d)
 
 
+To test the notification, you must perform the action that activates the hook of the notification.
