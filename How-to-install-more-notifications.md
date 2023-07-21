@@ -6,7 +6,7 @@
 
 _Remender that on the free plan, you can have only three notifications working in the module._
 
-4. After that, upload the folders of the notification you choose to the module Notifications folder, in your WHMCS: `/modules/addons/lknhooknotification/src/Notifications/WhatsApp`
+4. After that, upload the folders of the notification you choose to the module `Notifications` folder, in your WHMCS: `/modules/addons/lknhooknotification/src/Notifications/WhatsApp`
 
 5. Now, go to the module settings, then access the WhatsApp notification by clicking in the top menu.
 
