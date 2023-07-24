@@ -1,5 +1,7 @@
 The repository utilizes a Dev Container in VSCode, which ensures the correct PHP version and provides helpful extensions to streamline the development process.
 
+Module API Reference: https://linknacional.github.io/whmcs-whatsapp-api-notifications-custom/
+
 ## Setup development environment
 
 ***
