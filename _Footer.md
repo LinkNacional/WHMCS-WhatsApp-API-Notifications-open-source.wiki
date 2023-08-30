@@ -1,0 +1,1 @@
+If you have any report to give, please [open an issue](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/issues/new/choose) or contact us at ticket@linknacional.com.
