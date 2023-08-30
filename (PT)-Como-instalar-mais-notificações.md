@@ -1,4 +1,4 @@
-1. Faça o download das notificações [**clicando aqui**](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-custom/releases/latest/download/notifications.zip).
+1. Faça o download das notificações [**clicando aqui**](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/releases/latest/download/notifications.zip).
 
 2. Descompacte o arquivo notifications.zip e escolha quais notificações você usará.
 
