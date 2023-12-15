@@ -368,4 +368,4 @@ Manual notifications are triggered by an admin and have a visual output like the
 
 ![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/b7a81c40-e342-4a26-893c-8c0a4cf85243)
 
-If you wish to make a notification like this, please expore the InvoiceReminderNotification folder and the files located in this folder that handles the deiplay of the button: `/modules/addons/lknhooknotification/src/resources/notifications/hooks/AdminInvoicesControlsOutput`.
+If you wish to make a notification like this, please expore the InvoiceReminderNotification folder and the files located in this folder that handles the display of the button: `/modules/addons/lknhooknotification/src/resources/notifications/hooks/AdminInvoicesControlsOutput`.
