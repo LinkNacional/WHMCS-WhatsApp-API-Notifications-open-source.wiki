@@ -146,7 +146,7 @@ final class OrderCreatedNotification extends AbstractWhatsAppNotifcation
 ```php
 public Hooks|array|null $hook = [Hooks::CANCEL_ORDER, Hooks::CANCEL_AND_REFUND_ORDER];
 ```
-- `$notificationCode` is the identifier of this notification and must be unique.
+- `$notificationCode` is the identifier of this notification, must be unique and must have the same name as the notification folder.
 
 3. Then, the notification implements the required `run` method.
 
