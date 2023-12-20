@@ -369,3 +369,33 @@ Manual notifications are triggered by an admin and have a visual output like the
 ![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/b7a81c40-e342-4a26-893c-8c0a4cf85243)
 
 If you wish to make a notification like this, please expore the InvoiceReminderNotification folder and the files located in this folder that handles the display of the button: `/modules/addons/lknhooknotification/src/resources/notifications/hooks/AdminInvoicesControlsOutput`.
+
+## Report and events
+
+By default, the module automatically save reports about the notifications that are sent and triggers some events like [sending a private note to Chatwoot](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/blob/main/src/modules/addons/lknhooknotification/src/Notifications/Chatwoot/WhatsAppPrivateNote/WhatsAppPrivateNoteNotification.php).
+
+In the `run()` method of you notification, you need to provide the client id and the report category as follow:
+
+```php
+$this->setReportCategory(ReportCategory::INVOICE);
+$this->setReportCategoryId($this->hookParams['invoiceid']);
+```
+
+Also, in the `run()` method, you need to find out the client ID, considering your context:
+
+```php
+$clientId = $this->getClientIdByInvoiceId($this->hookParams['invoiceid']);
+
+$this->setClientId($clientId);
+```
+
+### Disable reports and events
+
+```php
+if (!$this->mustRun()) {
+    $this->events = [];
+    $this->enableAutoReport = false;
+
+    return false;
+}
+```
