@@ -209,3 +209,107 @@ Cron notifications must inherit the abstract class `AbstractCronNotification`.
 The `NewServiceInvoice` notification above has implemented the method `getPayload(): array` that will return a list of WHMCS hook params. Each sublist in the list will be passed to the notification as if it were `$this->whmcsHookParams`. So you can use `getPayload(): array` to generate the parameters that will feed the notification.
 
 ![Screenshot 2025-04-30 at 3 51 14 PM](https://github.com/user-attachments/assets/f3c70ae9-0b61-4d62-b60d-4192d2fca458)
+
+### Manual Notifications
+
+Manual notifications are the ones that use output hooks:
+
+![Screenshot 2025-04-30 at 4 58 59 PM](https://github.com/user-attachments/assets/14a4ed58-1f43-4925-b624-f45b6012faf6)
+
+These notifications are only fired manually by an admin. 
+
+These notifications must extend `AbstractManualNotification`.
+
+```php
+<?php
+
+namespace Lkn\HookNotification\Notifications;
+
+use Lkn\HookNotification\Core\Notification\Domain\AbstractManualNotification;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameter;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameterCollection;
+use Lkn\HookNotification\Core\NotificationReport\Domain\NotificationReportCategory;
+use Lkn\HookNotification\Core\Shared\Infrastructure\Hooks;
+
+final class InvoiceReminderNotification extends AbstractManualNotification
+{
+    public function __construct()
+    {
+        parent::__construct(
+            'InvoiceReminder',
+            NotificationReportCategory::INVOICE,
+            Hooks::ADMIN_INVOICES_CONTROLS_OUTPUT,
+            new NotificationParameterCollection([
+                new NotificationParameter(
+                    'invoice_id',
+                    lkn_hn_lang('Invoice ID'),
+                    fn (): int => $this->whmcsHookParams['invoiceid']
+                ),
+                new NotificationParameter(
+                    'invoice_items',
+                    lkn_hn_lang('Invoice items'),
+                    fn (): string => getItemsRelatedToInvoice($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_due_date',
+                    lkn_hn_lang('Invoice due date'),
+                    fn (): string => getInvoiceDueDateByInvoiceId($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_pdf_url',
+                    lkn_hn_lang('Invoice PDF URL'),
+                    fn (): string => getInvoicePdfUrlByInvocieId($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_balance',
+                    lkn_hn_lang('Invoice balance'),
+                    fn (): string => getInvoiceBalance($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_total',
+                    lkn_hn_lang('Invoice total'),
+                    fn (): string => getInvoiceTotal($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_subtotal',
+                    lkn_hn_lang('Invoice subtotal'),
+                    fn (): string => getInvoiceSubtotal($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'client_id',
+                    lkn_hn_lang('Client ID'),
+                    fn (): int => $this->client->id
+                ),
+                new NotificationParameter(
+                    'client_email',
+                    lkn_hn_lang('Client email'),
+                    fn (): string => getClientEmailByClientId($this->client->id)
+                ),
+                new NotificationParameter(
+                    'client_first_name',
+                    lkn_hn_lang('Client first name'),
+                    fn (): string => getClientFirstNameByClientId($this->client->id)
+                ),
+                new NotificationParameter(
+                    'client_full_name',
+                    lkn_hn_lang('Client full name'),
+                    fn (): string => getClientFullNameByClientId($this->client->id)
+                ),
+            ]),
+            fn() => getClientIdByInvoiceId($this->whmcsHookParams['invoiceid']),
+            fn() => $this->whmcsHookParams['invoiceid']
+        );
+    }
+}
+```
+
+In the example above, the `InvoiceReminder` notification uses the output hook `Hooks::ADMIN_INVOICES_CONTROLS_OUTPUT`.
+
+If enabled, the notification will be show at the admin invoice page:
+
+![Screenshot 2025-04-30 at 5 01 23 PM](https://github.com/user-attachments/assets/6613ec6b-3de0-48af-a088-348e1446761d)
+
+![Screenshot 2025-04-30 at 5 01 49 PM](https://github.com/user-attachments/assets/eb3931a3-1793-472b-a47b-c166fdfa8993)
+
+
+All kinds of notifications can implement the method `shouldRun(): bool`.
