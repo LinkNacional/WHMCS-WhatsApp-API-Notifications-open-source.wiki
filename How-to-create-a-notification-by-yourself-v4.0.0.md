@@ -196,6 +196,16 @@ final class NewServiceInvoiceNotification extends AbstractNotification
 
 The `shouldRun(): bool` method is optional to be implemented and must return `true`, meaning the notification should be sent, or `false` otherwise.
 
-AbstractNotification
-AbstractManualNotification
-AbstractCronNotification
+### Cron based notifications
+
+This kind of notification is very useful
+
+These are notifications that use one of the cron hooks:
+
+![Screenshot 2025-04-30 at 3 40 43 PM](https://github.com/user-attachments/assets/5592a4dd-3ca3-4365-abc3-1b625a1fa917)
+
+Cron notifications must inherit the abstract class `AbstractCronNotification`.
+
+The `NewServiceInvoice` notification above has implemented the method `getPayload(): array` that will return a list of WHMCS hook params. Each sublist in the list will be passed to the notification as if it were `$this->whmcsHookParams`. So you can use `getPayload(): array` to generate the parameters that will feed the notification.
+
+![Screenshot 2025-04-30 at 3 51 14 PM](https://github.com/user-attachments/assets/f3c70ae9-0b61-4d62-b60d-4192d2fca458)
