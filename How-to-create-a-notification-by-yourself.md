@@ -1,401 +1,480 @@
-This repository uses VS Code Dev Container extension for its development process.
+## Summary
 
-Also, you can access the technical documentation of the module to familiarize with the classes, methods and functions provided:  [Technical Documentation](https://linknacional.github.io/whmcs-whatsapp-api-notifications-open-source/indices/files.html)
+- [Creating your own notification](#creating-your-own-notification)
+  - [Basic example](#basic-example)
+    - [Adding conditional logic to decide if the notification should be run](#adding-conditional-logic-to-decide-if-the-notification-should-be-run)
+  - [Cron-based notifications](#cron-based-notifications)
+  - [Manual Notifications](#manual-notifications)
 
-Recommended readings:
-- [Interacting with WHMCS Database](https://developers.whmcs.com/advanced/db-interaction/#the-query-manager)
-- [Chatwoot API](https://www.chatwoot.com/developers/api/)
-- [WhatsApp Message Template API](https://developers.facebook.com/docs/whatsapp/cloud-api/guides/send-message-templates)
+## What is this tutorial about?
 
-## Setup development environment
+This tutorial will help you to create your own notifications.
 
-1. Start by cloning this repository onto your local machine.
+To make your own notification you need to have programming knowledge and follow the module
+standards.
 
-2. Before proceeding, ensure that Docker is installed on your system. If you don't have Docker installed, you can download it from [here](https://www.docker.com/products/docker-desktop/).
+## Creating your own notification
 
-   **If you are using Windows**, it is recommended to install WSL for Docker Desktop. Detailed instructions for installation can be found [here](https://learn.microsoft.com/en-us/windows/wsl/install).
+- Custom notification must be placed in this path: `/modules/addons/lknhooknotification/src/Notifications/Custom/`
+- Custom notification must have unique codes. Example: HelloWorldInvoiceCreated, NewServiceInvoice
 
-3. The repository employs an FTP extension that automatically uploads files to WHMCS upon saving. You will find a file named `.vscode/sftp.example.json` within the repository. Rename this file to `sftp.json` and put your FPT credentials there.
+### Basic example:
 
-   For more information on using this extension, refer to the documentation available [here](https://marketplace.visualstudio.com/items?itemName=Natizyskunk.sftp#usage).
+Path: `/modules/addons/lknhooknotification/src/Notifications/Custom/HelloWorldInvoiceCreatedNotification.php`
 
-4. Next, install the necessary Dev Container extensions in your VSCode. You can find these extensions in the Visual Studio Code Marketplace [here](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers).
+```php
+<?php
 
-   And [for WSL](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-wsl).
+namespace Lkn\HookNotification\Notifications\Custom;
 
-5. Open the command palette in VSCode by pressing CTRL + Shift + P. Type "Reopen in Container" and select it from the options that appear, then press Enter.
+use Lkn\HookNotification\Core\NotificationReport\Domain\NotificationReportCategory;
+use Lkn\HookNotification\Core\Notification\Domain\AbstractNotification;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameter;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameterCollection;
+use Lkn\HookNotification\Core\Shared\Infrastructure\Hooks;
 
-***
+/**
+ * @see https://developers.whmcs.com/hooks-reference/invoices-and-quotes/#invoicecreated
+ */
+final class HelloWorldInvoiceCreatedNotification extends AbstractNotification
+{
+    public function __construct()
+    {
+        parent::__construct(
+            'HelloWorldInvoiceCreated',
+            NotificationReportCategory::INVOICE,
+            Hooks::INVOICE_CREATED,
+            new NotificationParameterCollection([
+                new NotificationParameter(
+                    'invoice_id',
+                    lkn_hn_lang('Invoice ID'),
+                    fn (): int => $this->whmcsHookParams['invoiceid']
+                ),
+            ]),
+            fn() => getClientIdByInvoiceId($this->whmcsHookParams['invoiceid']),
+            fn() => $this->whmcsHookParams['invoiceid'],
+        );
+    }
+}
+```
 
-By following these steps, you will have successfully set up the development environment.
+Then, the module will load this class in the Notifications page:
 
-## Notification creation tutorial
+![Screenshot 2025-04-30 at 2 42 23 PM](https://github.com/user-attachments/assets/0a39d003-f42c-48a2-a523-4f3b84d25bda)
 
-To familiarize yourself with the process of creating a notification, you can open one of the existing notification folders in the repository and explore its structure and components. [Access notifications](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/tree/main/src/modules/addons/lknhooknotification/src/Notifications/WhatsApp).
+When, adding a new template, you will be able to use the parameters defined inside the class:
 
-Furthermore, the repository includes the `stubs.php` file, which not only provides information about the available classes and methods of the module but also enables VSCode to display method and class previews as you type.
+![Screenshot 2025-04-30 at 2 42 58 PM](https://github.com/user-attachments/assets/eadee870-5825-41be-ba9c-1dbf6c3e5737)
 
-Additionally, you can access the documentation of the available classes and methods [here](https://linknacional.github.io/whmcs-whatsapp-api-notifications-open-source/indices/files.html).
+Note that `$this->whmcsHookParams` is automatically filled by the module and is the content that WHMCS passes to the hook as parameters when the notification is fired.
 
-If you intend to contribute your own notification to this repository, you can make and push your commits to the `dev` branch and then initiate a pull request from the `dev` branch to the `main` branch.
+For this example, the hook used is `Hooks::INVOICE_CREATE` hook, which has the following parameters:
 
-We will be using a notification that runs when a order is created in WHMCS:
+![Screenshot 2025-04-30 at 2 46 38 PM](https://github.com/user-attachments/assets/b685d599-14a9-436e-a5d0-6f0f2a0bebe8)
+
+Source: [WHMCS Hooks Reference](https://developers.whmcs.com/hooks-reference/invoices-and-quotes/#invoicecreated)
+
+#### Adding conditional logic to decide if the notification should be run
+
+In this example, we can see that the notification NewServiceInvoice still use the `Hooks::INVOICE_CREATED`, but has implemented the method `shouldRun(): bool`.
+
+In this method, you have access to the WHMCS hook params `$this->whmcsHookParams` and can write custom business rules to decided if the notification should be sent or not.
+
+In this case, we will fire the notification only if it is associated to a client service.
 
 ```php
 <?php
 
 /**
- * Code: OrderCreated
+ * Code: InvoiceReminderPdf
  */
 
-namespace Lkn\HookNotification\Notifications\WhatsApp\OrderCreated;
+namespace Lkn\HookNotification\Notifications;
 
-use Lkn\HookNotification\Config\Hooks;
-use Lkn\HookNotification\Config\ReportCategory;
-use Lkn\HookNotification\Domains\Platforms\WhatsApp\AbstractWhatsAppNotifcation;
-use Lkn\HookNotification\Helpers\Logger;
+use Lkn\HookNotification\Core\Notification\Domain\AbstractNotification;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameter;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameterCollection;
+use Lkn\HookNotification\Core\NotificationReport\Domain\NotificationReportCategory;
+use Lkn\HookNotification\Core\Shared\Infrastructure\Hooks;
 
-final class OrderCreatedNotification extends AbstractWhatsAppNotifcation
+final class NewServiceInvoiceNotification extends AbstractNotification
 {
-    public string $notificationCode = 'OrderCreated';
-    public Hooks|array|null $hook = Hooks::AFTER_SHOPPING_CART_CHECKOUT;
-
-    public function run(): bool
+    public function __construct()
     {
-        $orderId = $this->hookParams['OrderID'];
+        parent::__construct(
+            'NewServiceInvoice',
+            NotificationReportCategory::INVOICE,
+            Hooks::INVOICE_CREATED,
+            new NotificationParameterCollection([
+                new NotificationParameter(
+                    'invoice_id',
+                    lkn_hn_lang('Invoice ID'),
+                    fn (): int => $this->whmcsHookParams['invoiceid']
+                ),
+                new NotificationParameter(
+                    'invoice_items',
+                    lkn_hn_lang('Invoice items'),
+                    fn (): string => getItemsRelatedToInvoice($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_due_date',
+                    lkn_hn_lang('Invoice due date'),
+                    fn (): string => getInvoiceDueDateByInvoiceId($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_pdf_url',
+                    lkn_hn_lang('Invoice PDF URL'),
+                    fn (): string => getInvoicePdfUrlByInvocieId($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_balance',
+                    lkn_hn_lang('Invoice balance'),
+                    fn (): string => getInvoiceBalance($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_total',
+                    lkn_hn_lang('Invoice total'),
+                    fn (): string => getInvoiceTotal($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_subtotal',
+                    lkn_hn_lang('Invoice subtotal'),
+                    fn (): string => getInvoiceSubtotal($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'client_id',
+                    lkn_hn_lang('Client ID'),
+                    fn (): int => $this->client->id
+                ),
+                new NotificationParameter(
+                    'client_email',
+                    lkn_hn_lang('Client email'),
+                    fn (): string => getClientEmailByClientId($this->client->id)
+                ),
+                new NotificationParameter(
+                    'client_first_name',
+                    lkn_hn_lang('Client first name'),
+                    fn (): string => getClientFirstNameByClientId($this->client->id)
+                ),
+                new NotificationParameter(
+                    'client_full_name',
+                    lkn_hn_lang('Client full name'),
+                    fn (): string => getClientFullNameByClientId($this->client->id)
+                ),
+            ]),
+            fn() => getClientIdByInvoiceId($this->whmcsHookParams['invoiceid']),
+            fn() => $this->whmcsHookParams['invoiceid']
+        );
+    }
 
-        // Setup properties for reporting purposes (not required).
-        $this->setReportCategory(ReportCategory::ORDER);
-        $this->setReportCategoryId($orderId);
+    public function shouldRun(): bool
+    {
+        $invoiceId = $this->whmcsHookParams['invoiceid'];
 
-        // Setup client ID for getting its WhatsApp number (required).
-        $clientId = $this->getClientIdByInvoiceId($this->hookParams['InvoiceID']);
-        $this->setClientId($clientId);
-
-        $fraudCheckResponse = localAPI('OrderFraudCheck', ['orderid' => $orderId]);
-
-        if (isset($fraudCheckResponse['status']) && $fraudCheckResponse['status'] === 'Fail') {
-            Logger::log(
-                $this->getNotificationLogName(),
-                [
-                    'msg' => 'Abort for order was identified as fraud',
-                    'instance' => $this
-                ],
-                ['fraud_check' => $fraudCheckResponse]
-            );
-
+        // Checks if the invoice was generated by the CRON.
+        if (
+            $this->whmcsHookParams['source'] !== 'autogen' ||
+            $this->whmcsHookParams['user'] !== 'system'
+        ) {
             return false;
         }
 
-        // Send the message and get the raw response (converted to array) from WhatsApp API.
-        $response = $this->sendMessage();
+        // Invoices of orders does not count.
+        if (is_int(getOrderIdByInvoiceId($invoiceId))) {
+            return false;
+        }
 
-        // Defines if response tells if the message was sent successfully.
-        $success = isset($response['messages'][0]['id']);
+        $invoiceItems = getInvoiceItems($invoiceId);
 
-        return $success;
-    }
-
-    public function defineParameters(): void
-    {
-        $this->parameters = [
-            'order_id' => [
-                'label' => $this->lang['order_id'],
-                'parser' => fn () => $this->hookParams['OrderID'],
-            ],
-            'order_items_descrip' => [
-                'label' => $this->lang['order_items_descrip'],
-                'parser' => fn () => self::getOrderItemsDescripByOrderId($this->hookParams['OrderID'])
-            ],
-            'client_first_name' => [
-                'label' => $this->lang['client_first_name'],
-                'parser' => fn () => $this->getClientFirstNameByClientId($this->clientId),
-            ],
-            'client_full_name' => [
-                'label' => $this->lang['client_full_name'],
-                'parser' => fn () => $this->getClientFullNameByClientId($this->clientId),
-            ]
-        ];
-    }
-}
-
-```
-
-1. Note that the notification must have docblock on the top of the file in the format "Code: {NotificationName}":
-
-```php
-<?php
-
-/**
- * Code: OrderCreated
- */
-```
-
-2. Then, the notifications extends from `AbstractWhatsAppNotifcation` and must set these two properties `$notificationCode` and `$hook` as defined in step 1:
-
-```php
-final class OrderCreatedNotification extends AbstractWhatsAppNotifcation
-{
-    public string $notificationCode = 'OrderCreated';
-    public Hooks|array|null $hook = Hooks::AFTER_SHOPPING_CART_CHECKOUT;
-
-```
-
-- `AbstractWhatsAppNotification` provides specific methods and properties for a WhatsApp notification. [Access AbstractWhatsAppNotification docs](https://linknacional.github.io/whmcs-whatsapp-api-notifications-open-source/classes/Lkn-HookNotification-Domains-Platforms-WhatsApp-AbstractWhatsAppNotifcation.html).
-- `$hooks` is one of [WHMCS hooks](https://developers.whmcs.com/hooks/hook-index/) by which the notification must be executed. A notification can be run on different hooks:
-```php
-public Hooks|array|null $hook = [Hooks::CANCEL_ORDER, Hooks::CANCEL_AND_REFUND_ORDER];
-```
-- `$notificationCode` is the identifier of this notification, must be unique and must have the same name as the notification folder.
-
-3. Then, the notification implements the required `run` method.
-
-```php
-public function run(): bool
-{
-    $orderId = $this->hookParams['OrderID'];
-
-    // Setup properties for reporting purposes (not required).
-    $this->setReportCategory(ReportCategory::ORDER);
-    $this->setReportCategoryId($orderId);
-
-    // Setup client ID for getting its WhatsApp number (required).
-    $clientId = $this->getClientIdByInvoiceId($this->hookParams['InvoiceID']);
-    $this->setClientId($clientId);
-
-    $fraudCheckResponse = localAPI('OrderFraudCheck', ['orderid' => $orderId]);
-
-    // Only sends the notification for order that has passed the fraud check.
-    if (isset($fraudCheckResponse['status']) && $fraudCheckResponse['status'] === 'Fail') {
-        Logger::log(
-            $this->getNotificationLogName(),
-            [
-                'msg' => 'Abort for order was identified as fraud',
-                'instance' => $this
-            ],
-            ['fraud_check' => $fraudCheckResponse]
+        $invoiceItemRelatedToProduct = array_filter(
+            $invoiceItems,
+            function (array $item): bool {
+                return !empty($item['product_id']);
+            }
         );
+
+        if (count($invoiceItemRelatedToProduct) > 0) {
+            return true;
+        }
 
         return false;
     }
-
-    // Send the message and get the raw response (converted to array) from WhatsApp API.
-    $response = $this->sendMessage();
-
-    // Defines if response tells if the message was sent successfully.
-    $success = isset($response['messages'][0]['id']);
-
-    return $success;
 }
 ```
 
-The `run` method:
-- Should set report properties that will help keeping relatories of sent notifications.
-- Should set the client ID that owns the order.
-- Can perform specific conditions like if the order passed the fraud check in order to send or not the message.
-- Can call the `$this->sendMessage()` that automatically fetches the client WhatsApp number and sends the notification.
-- Must determine if the notification was received by the WhatsApp API and return `true` or `false` properly.
+The `shouldRun(): bool` method is optional to be implemented and must return `true`, meaning the notification should be sent, or `false` otherwise.
 
-Note that the `$this->hookParams` property holds the hook parameters passed by WHMCS to the notification. In this example, the hook parameters are the ones of the WHMCS hook [AfterShoppingCartCheckout](https://developers.whmcs.com/hooks-reference/shopping-cart/#aftershoppingcartcheckout) as defined in the `$hook` property.
+### Cron-based notifications
 
-4. After that, you should set the parameters that the notification will support using the `defineParameters` method.
+Cron-based notifications are notifications that use one of the cron hooks:
 
-For a WhatsApp notification, the term "parameter" refers to the specific values you want to substitute for the placeholder keys `{{1}}`, `{{2}}` that made when you created the message template, and so on. These parameters are dynamic pieces of information that personalize the notification content when it's sent to different recipients.
+![Screenshot 2025-04-30 at 3 40 43 PM](https://github.com/user-attachments/assets/5592a4dd-3ca3-4365-abc3-1b625a1fa917)
 
-Ensure your notification follows the structure below of the parameters array.
-
-```php
-public function defineParameters(): void
-{
-    $this->parameters = [
-        'order_id' => [
-            'label' => $this->lang['order_id'],
-            'parser' => fn () => $this->hookParams['OrderID'],
-        ],
-        'order_items_descrip' => [
-            'label' => $this->lang['order_items_descrip'],
-            'parser' => fn () => self::getOrderItemsDescripByOrderId($this->hookParams['OrderID'])
-        ],
-        'client_first_name' => [
-            'label' => $this->lang['client_first_name'],
-            'parser' => fn () => $this->getClientFirstNameByClientId($this->clientId),
-        ],
-        'client_full_name' => [
-            'label' => $this->lang['client_full_name'],
-            'parser' => fn () => $this->getClientFullNameByClientId($this->clientId),
-        ]
-    ];
-}
-```
-
-`AbstractWhatsAppNotifcation` uses the `NotificationParamParseTrait` for getting the parameters values later.
-
-Observe that the paramters follow a structure of the `label` and the `parser` that gets the values for the notification.
-
-### How to create a new parameter
-
-If this trait does not have the method you need, you can simply implement one in the notification itself:
-
-```php
-// Add the new parameter to the defineParameters method:
-
-public function defineParameters(): void
-{
-    $this->parameters = [
-        // Other parameters...
-        'order_date' => [
-            'label' => $this->lang['order_date'],
-            'parser' => fn () => $this->getOrderDate($this->hookParams['OrderID']),
-        ]
-    ];
-}
-
-// Create the parser for order_date parameter.
-
-/**
- * @param int $orderId
- *
- * @return string
- */
-private function getOrderDate(int $orderId): string {
-    // Use WHMCS Capsule to interact with the database: https://developers.whmcs.com/advanced/db-interaction/#the-query-manager
-    return Capsule::table('tblorders')->where('id', $orderId)->value('date');
-}
-```
-
-The labels of the parameters will appear in the notification setup page as show below.
-
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/2f8f7c13-fff6-47fe-84d3-69fc1c0d3950)
-
-5. Finally, inside each notification folder, there is a `hooks.php` with the code responsible for registering the notification in the module:
+Example:
 
 ```php
 <?php
 
-use Lkn\HookNotification\Domains\Notifications\Messenger;
-use Lkn\HookNotification\Notifications\WhatsApp\OrderCreated\OrderCreatedNotification;
+namespace Lkn\HookNotification\Notifications\Custom;
 
-Messenger::run(OrderCreatedNotification::class);
-```
+use DateTime;
+use Exception;
+use Lkn\HookNotification\Core\NotificationReport\Domain\NotificationReportCategory;
+use Lkn\HookNotification\Core\Notification\Domain\AbstractCronNotification;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameter;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameterCollection;
+use Lkn\HookNotification\Core\Shared\Infrastructure\Hooks;
+use WHMCS\Database\Capsule;
 
-You should use the Messenger class in order to the notification work properly when active.
-
-6. Now, to activate the notification, go to the module settings page and access the page below to setup the notification with a message template from WhatsApp.
-
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/678f4b5b-e205-45bd-8210-53d53e50512e)
-
-Then, searh for "Order created" and click on activate:
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/b6cd10e4-d799-4b9c-b13e-30954ef8ad61)
-
-And configure the notification:
-
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/0103ccd2-501c-4258-8531-7dd462e87b05)
-
-
-If you wish to test this notification, access the client area and finish a checkout of a service.
-
-## Internationalization
-
-Notification on this repository will support English, Portuguese (BR) and Portuguse (PT).
-
-Inside each notification folder, there is a `lang` folder that holds the translations for the notification title, description and parameters:
-
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/0c7805bd-81bd-4c52-8cb5-df7276aecda8)
-
-A language file structure:
-
-```php
-<?php
-
-$lang['notification_title'] = 'Order created';
-$lang['notification_description'] = 'Runs when the client completes a checkout and the order is created.';
-
-// Parameters labels
-
-$lang['order_id'] = 'Order ID';
-$lang['order_items_descrip'] = 'Order items';
-$lang['client_first_name'] = 'Client first name';
-$lang['client_full_name'] = 'Client full name';
-
-return $lang;
-```
-
-The only translation required if for `notification_title`. If it is not provided, the notification won't show proproperly on the list.
-
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/0b2126a9-7320-4235-8750-d542b8188268)
-
-For notifications parameters, their labels are called in the `defineParameters` method using the `$this-lang` property that automatically loads the language file according to the Language setting.
-
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/32c0f5bb-0fea-413a-b2fa-6856985d6789)
-
-```php
-public function defineParameters(): void
+final class Invoice6DaysLateNotification extends AbstractCronNotification
+{
+    public function __construct()
     {
-        $this->parameters = [
-            'order_id' => [
-                'label' => $this->lang['order_id'],
-                'parser' => ...,
-            ],
-            'order_items_descrip' => [
-                'label' => $this->lang['order_items_descrip'],
-                'parser' => ...
-            ],
-            'client_first_name' => [
-                'label' => $this->lang['client_first_name'],
-                'parser' => ...,
-            ],
-            'client_full_name' => [
-                'label' => $this->lang['client_full_name'],
-                'parser' => ...,
-            ]
+        $parameters = [
+            new NotificationParameter(
+                'invoice_id',
+                lkn_hn_lang('invoice_id'),
+                fn (): int => $this->whmcsHookParams['invoice_id'],
+            ),
+            new NotificationParameter(
+                'invoice_balance',
+                lkn_hn_lang('invoice_balance'),
+                fn (): string => getInvoiceBalance($this->whmcsHookParams['invoice_id'])
+            ),
+            new NotificationParameter(
+                'invoice_total',
+                lkn_hn_lang('invoice_total'),
+                fn (): string => getInvoiceTotal($this->whmcsHookParams['invoice_id'])
+            ),
+            new NotificationParameter(
+                'invoice_subtotal',
+                lkn_hn_lang('invoice_subtotal'),
+                fn (): string => getInvoiceSubtotal($this->whmcsHookParams['invoice_id'])
+            ),
+            new NotificationParameter(
+                'invoice_due_date',
+                lkn_hn_lang('invoice_due_date'),
+                fn (): string => getInvoiceDueDateByInvoiceId($this->whmcsHookParams['invoice_id'])
+            ),
+            new NotificationParameter(
+                'invoice_items',
+                lkn_hn_lang('invoice_items'),
+                fn (): string => $this->getInvoiceIdAndFirstItsFirstItem(),
+            ),
+            new NotificationParameter(
+                'invoice_id_and_first_item',
+                lkn_hn_lang('invoice_id_and_first_item'),
+                fn (): string => getInvoicePdfUrlByInvocieId($this->whmcsHookParams['invoice_id'])
+            ),
+            new NotificationParameter(
+                'client_id',
+                lkn_hn_lang('Client ID'),
+                fn (): int => $this->client->id
+            ),
+            new NotificationParameter(
+                'client_email',
+                lkn_hn_lang('Client email'),
+                fn (): string => getClientEmailByClientId($this->client->id)
+            ),
+            new NotificationParameter(
+                'client_first_name',
+                lkn_hn_lang('Client first name'),
+                fn (): string => getClientFirstNameByClientId($this->client->id)
+            ),
+            new NotificationParameter(
+                'client_full_name',
+                lkn_hn_lang('Client full name'),
+                fn (): string => getClientFullNameByClientId($this->client->id)
+            ),
         ];
+
+        $asaasTable = Capsule::schema()->hasTable('mod_cobrancaasaasmpay');
+
+        if ($asaasTable) {
+            $parameters['invoice_pdf_url_asaas_pay'] = new NotificationParameter(
+                'invoice_pdf_url_asaas_pay',
+                lkn_hn_lang('invoice_pdf_url_asaas_pay'),
+                fn () => $this->getAsaasPayUrl()
+            );
+        }
+
+        parent::__construct(
+            'Invoice6DaysLate',
+            NotificationReportCategory::INVOICE,
+            Hooks::DAILY_CRON_JOB,
+            new NotificationParameterCollection($parameters),
+            fn() => $this->whmcsHookParams['client_id'],
+            fn() => $this->whmcsHookParams['report_category_id'],
+        );
     }
-```
 
-If you use the module only in english, you can simply create the `english.php` and provide the necessary translation.
+    public function getPayload(): array
+    {
+        $invoices = localAPI('GetInvoices', [
+            'limitnum' => 1000,
+            'status' => 'Overdue',
+        ]);
 
-## More examples on creating notifications
+        $payloads = [];
 
-### Specific conditions
+        foreach ($invoices['invoices']['invoice'] as $invoice) {
+            $givenDateTime   = new DateTime($invoice['duedate']);
+            $currentDateTime = new DateTime();
+            $interval        = $currentDateTime->diff($givenDateTime);
 
-If you need more examples on use cases for notifications, please refer to the [OrderPendingFor3DaysNotification](src/modules/addons/lknhooknotification/src/Notifications/WhatsApp/OrderPendingFor3Days/OrderPendingFor3DaysNotification.php).
+            if (
+                $interval->days !== 6
+                || $invoice['paymentmethod'] === 'freeproducts'
+                || $invoice['total'] === '0.00'
+            ) {
+                continue;
+            }
 
-This is a notification that runs on the [DailyCronJob](https://developers.whmcs.com/hooks-reference/cron/#dailycronjob) hook and send a message to clients that have an pending order for three days.
+            $invoiceId = $invoice['id'];
+            $clientId  = $invoice['userid'];
 
-### Manual notification
+            $payloads[] = [
+                'client_id' => $clientId,
+                'report_category_id' => $invoiceId,
+                'invoice_id' => $invoiceId,
+            ];
+        }
 
-Manual notifications are triggered by an admin and have a visual output like the [InvoiceReminderPdfNotification](src/modules/addons/lknhooknotification/src/Notifications/WhatsApp/InvoiceReminderPdf/InvoiceReminderPdfNotification.php).
+        return $payloads;
+    }
 
-![image](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/assets/84975603/b7a81c40-e342-4a26-893c-8c0a4cf85243)
+    private function getAsaasPayUrl()
+    {
+        $invoicePayMethod = Capsule::table('tblinvoices')->where('id', $this->whmcsHookParams['invoice_id'])->first('paymentmethod')->paymentmethod;
 
-If you wish to make a notification like this, please expore the InvoiceReminderNotification folder and the files located in this folder that handles the display of the button: `/modules/addons/lknhooknotification/src/resources/notifications/hooks/AdminInvoicesControlsOutput`.
+        if ($invoicePayMethod !== 'cobrancaasaasmpay') {
+            throw new Exception('Invoice does not belong to cobrancaasaasmpay gateway.');
+        }
 
-## Report and events
+        $asaasPayBoletoUrl = Capsule::table('mod_cobrancaasaasmpay')->where('fatura_id', $this->whmcsHookParams['invoice_id'])->first('url_boleto')->url_boleto;
 
-By default, the module automatically save reports about the notifications that are sent and triggers some events like [sending a private note to Chatwoot](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/blob/main/src/modules/addons/lknhooknotification/src/Notifications/Chatwoot/WhatsAppPrivateNote/WhatsAppPrivateNoteNotification.php).
+        if (empty($asaasPayBoletoUrl)) {
+            throw new Exception('Could not get Asaas URL.');
+        }
 
-In the `run()` method of you notification, you need to provide the client id and the report category as follow:
+        return str_replace('/b/pdf/', '/i/', $asaasPayBoletoUrl);
+    }
 
-```php
-$this->setReportCategory(ReportCategory::INVOICE);
-$this->setReportCategoryId($this->hookParams['invoiceid']);
-```
+    private function getInvoiceIdAndFirstItsFirstItem(): string
+    {
+        $invoiceId = $this->whmcsHookParams['invoice_id'];
 
-Also, in the `run()` method, you need to find out the client ID, considering your context:
-
-```php
-$clientId = $this->getClientIdByInvoiceId($this->hookParams['invoiceid']);
-
-$this->setClientId($clientId);
-```
-
-### Disable reports and events
-
-```php
-if (!$this->mustRun()) {
-    $this->events = [];
-    $this->enableAutoReport = false;
-
-    return false;
+        return "$invoiceId " . getInvoiceItemsDescriptionsByInvoiceId($invoiceId)[0];
+    }
 }
 ```
+
+Cron notifications must inherit the abstract class `AbstractCronNotification` and implement the `getPayload(): array` method.
+
+The `Invoice6DaysLate` notification above has implemented the method `getPayload(): array` that will return a list of WHMCS hook params. Each sublist in the list will be passed to the notification as if it were `$this->whmcsHookParams`. So you can use `getPayload(): array` to generate the parameters that will feed the notification.
+
+![Screenshot 2025-04-30 at 3 51 14 PM](https://github.com/user-attachments/assets/f3c70ae9-0b61-4d62-b60d-4192d2fca458)
+
+### Manual Notifications
+
+Manual notifications are the ones that use output hooks:
+
+![Screenshot 2025-04-30 at 4 58 59 PM](https://github.com/user-attachments/assets/14a4ed58-1f43-4925-b624-f45b6012faf6)
+
+These notifications are only fired manually by an admin. 
+
+These notifications must extend `AbstractManualNotification`.
+
+```php
+<?php
+
+namespace Lkn\HookNotification\Notifications;
+
+use Lkn\HookNotification\Core\Notification\Domain\AbstractManualNotification;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameter;
+use Lkn\HookNotification\Core\Notification\Domain\NotificationParameterCollection;
+use Lkn\HookNotification\Core\NotificationReport\Domain\NotificationReportCategory;
+use Lkn\HookNotification\Core\Shared\Infrastructure\Hooks;
+
+final class InvoiceReminderNotification extends AbstractManualNotification
+{
+    public function __construct()
+    {
+        parent::__construct(
+            'InvoiceReminder',
+            NotificationReportCategory::INVOICE,
+            Hooks::ADMIN_INVOICES_CONTROLS_OUTPUT,
+            new NotificationParameterCollection([
+                new NotificationParameter(
+                    'invoice_id',
+                    lkn_hn_lang('Invoice ID'),
+                    fn (): int => $this->whmcsHookParams['invoiceid']
+                ),
+                new NotificationParameter(
+                    'invoice_items',
+                    lkn_hn_lang('Invoice items'),
+                    fn (): string => getItemsRelatedToInvoice($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_due_date',
+                    lkn_hn_lang('Invoice due date'),
+                    fn (): string => getInvoiceDueDateByInvoiceId($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_pdf_url',
+                    lkn_hn_lang('Invoice PDF URL'),
+                    fn (): string => getInvoicePdfUrlByInvocieId($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_balance',
+                    lkn_hn_lang('Invoice balance'),
+                    fn (): string => getInvoiceBalance($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_total',
+                    lkn_hn_lang('Invoice total'),
+                    fn (): string => getInvoiceTotal($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'invoice_subtotal',
+                    lkn_hn_lang('Invoice subtotal'),
+                    fn (): string => getInvoiceSubtotal($this->whmcsHookParams['invoiceid'])
+                ),
+                new NotificationParameter(
+                    'client_id',
+                    lkn_hn_lang('Client ID'),
+                    fn (): int => $this->client->id
+                ),
+                new NotificationParameter(
+                    'client_email',
+                    lkn_hn_lang('Client email'),
+                    fn (): string => getClientEmailByClientId($this->client->id)
+                ),
+                new NotificationParameter(
+                    'client_first_name',
+                    lkn_hn_lang('Client first name'),
+                    fn (): string => getClientFirstNameByClientId($this->client->id)
+                ),
+                new NotificationParameter(
+                    'client_full_name',
+                    lkn_hn_lang('Client full name'),
+                    fn (): string => getClientFullNameByClientId($this->client->id)
+                ),
+            ]),
+            fn() => getClientIdByInvoiceId($this->whmcsHookParams['invoiceid']),
+            fn() => $this->whmcsHookParams['invoiceid']
+        );
+    }
+}
+```
+
+In the example above, the `InvoiceReminder` notification uses the output hook `Hooks::ADMIN_INVOICES_CONTROLS_OUTPUT`.
+
+If enabled, the notification will be show at the admin invoice page:
+
+![Screenshot 2025-04-30 at 5 01 23 PM](https://github.com/user-attachments/assets/6613ec6b-3de0-48af-a088-348e1446761d)
+
+![Screenshot 2025-04-30 at 5 01 49 PM](https://github.com/user-attachments/assets/eb3931a3-1793-472b-a47b-c166fdfa8993)
+
+
+All kinds of notifications can implement the method `shouldRun(): bool`.
