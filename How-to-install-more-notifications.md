@@ -2,7 +2,7 @@
 
 2. Unzip the notifications.zip file and choose which notifications you will use.
 
-3. After that, upload the notification folders you choose to the `Notifications` module folder, in your WHMCS: `/modules/addons/lknhooknotification/src/Notifications/WhatsApp`
+3. After that, upload the notification folders you choose to the `Notifications` module folder, in your WHMCS: `/modules/addons/lknhooknotification/src/Notifications/Custom`
 
 4. Now, go to the module settings, then access the WhatsApp notification by clicking on the top menu.
 
