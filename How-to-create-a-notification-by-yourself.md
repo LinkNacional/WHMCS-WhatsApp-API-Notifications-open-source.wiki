@@ -1,3 +1,7 @@
+This documentation matches the version v4.0+ of the module.
+
+For v3, tutorial, access [here](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/wiki/How-to-create-a-notification-by-yourself-v3).
+
 ## Summary
 
 - [Creating your own notification](#creating-your-own-notification)
