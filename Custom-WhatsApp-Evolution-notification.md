@@ -1,3 +1,5 @@
+This documentation is for the v3.0 of the module.
+
 The process is similar for creating a new custom notification for the [WhatsApp Meta](https://github.com/LinkNacional/whmcs-whatsapp-api-notifications-open-source/wiki/How-to-create-a-notification-by-yourself).
 
 This is the template:
