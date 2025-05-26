@@ -9,6 +9,7 @@ For v3, tutorial, access [here](https://github.com/LinkNacional/whmcs-whatsapp-a
     - [Adding conditional logic to decide if the notification should be run](#adding-conditional-logic-to-decide-if-the-notification-should-be-run)
   - [Cron-based notifications](#cron-based-notifications)
   - [Manual Notifications](#manual-notifications)
+- [Notification title and parameter translation](#notification-title-and-parameter-translation)
 
 ## What is this tutorial about?
 
@@ -482,3 +483,21 @@ If enabled, the notification will be show at the admin invoice page:
 
 
 All kinds of notifications can implement the method `shouldRun(): bool`.
+
+# Notification title and parameter translation
+
+Custom translation must be placed at: `lknhooknotification/src/Notifications/Custom/lang/`
+
+- To translate a notification title, you should do:
+
+`Custom/lang/english.php`
+
+![Screenshot 2025-05-26 at 9 10 42 AM](https://github.com/user-attachments/assets/f18d6a65-1770-493c-9253-81af73ae2a62)
+
+`Custom/lang/portugues-br.php`
+
+![Screenshot 2025-05-26 at 9 10 26 AM](https://github.com/user-attachments/assets/3f3bc10a-3df2-46ca-9343-a2fd523f4258)
+
+- To translate a parameter, you can call the `lkn_hn_lang` function:
+
+![Screenshot 2025-05-26 at 9 14 42 AM](https://github.com/user-attachments/assets/00004a0d-27be-4f01-8833-cfa999168a27)
