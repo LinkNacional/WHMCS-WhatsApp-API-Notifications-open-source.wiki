@@ -1,5 +1,6 @@
-#### Explaining details of the notification structure
-
+<details>
+<summary> Explaining details of the notification structure </summary>
+1.
 ```php
 'HelloWorldInvoiceCreated'
 ```
@@ -74,3 +75,4 @@ fn() => $this->whmcsHookParams['invoiceid']
 This part is responsible for the `categoryId` in the notification report. By default, it receives `null`.
 
 There is still one more parameter that can be passed when creating a notification: the description. It is not required, but if you wish to add a description to your notification, just add a string after the `categoryID` containing the notification description.
+</details>
